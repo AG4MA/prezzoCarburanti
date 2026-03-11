@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "TANQ",
-    "slug": "tanq",
+    "name": "PrezzoCarburanti",
+    "slug": "prezzocarburanti",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -12,23 +12,23 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.tanq.app",
+      "bundleIdentifier": "com.prezzocarburanti.app",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "TANQ usa la tua posizione per trovare i distributori più vicini e convenienti."
+        "NSLocationWhenInUseUsageDescription": "PrezzoCarburanti usa la tua posizione per trovare i distributori più vicini e convenienti."
       }
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0D1117"
       },
-      "package": "com.tanq.app",
+      "package": "com.prezzocarburanti.app",
       "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"]
     },
     "plugins": [
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "TANQ usa la tua posizione per trovare i distributori più vicini."
+          "locationWhenInUsePermission": "PrezzoCarburanti usa la tua posizione per trovare i distributori più vicini."
         }
       ]
     ]

@@ -1,13 +1,9 @@
 import React from "react";
 import { StatusBar } from "expo-status-bar";
 import { NavigationContainer } from "@react-navigation/native";
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { Text } from "react-native";
+import { View } from "react-native";
 
 import NearbyScreen from "./src/screens/NearbyScreen";
-import SettingsScreen from "./src/screens/SettingsScreen";
-
-const Tab = createBottomTabNavigator();
 
 const DarkTheme = {
   dark: true,
@@ -31,42 +27,9 @@ export default function App() {
   return (
     <NavigationContainer theme={DarkTheme}>
       <StatusBar style="light" />
-      <Tab.Navigator
-        screenOptions={{
-          headerStyle: { backgroundColor: "#0F172A" },
-          headerTintColor: "#F8FAFC",
-          tabBarStyle: {
-            backgroundColor: "#1E293B",
-            borderTopColor: "#334155",
-          },
-          tabBarActiveTintColor: "#22C55E",
-          tabBarInactiveTintColor: "#64748B",
-        }}
-      >
-        <Tab.Screen
-          name="Nearby"
-          component={NearbyScreen}
-          options={{
-            title: "TANQ",
-            headerTitleStyle: { fontWeight: "800", fontSize: 22 },
-            tabBarLabel: "Vicini",
-            tabBarIcon: ({ color }) => (
-              <Text style={{ fontSize: 20 }}>⛽</Text>
-            ),
-          }}
-        />
-        <Tab.Screen
-          name="Settings"
-          component={SettingsScreen}
-          options={{
-            title: "Impostazioni",
-            tabBarLabel: "Settings",
-            tabBarIcon: ({ color }) => (
-              <Text style={{ fontSize: 20 }}>⚙️</Text>
-            ),
-          }}
-        />
-      </Tab.Navigator>
+      <View style={{ flex: 1, backgroundColor: "#0F172A" }}>
+        <NearbyScreen />
+      </View>
     </NavigationContainer>
   );
 }

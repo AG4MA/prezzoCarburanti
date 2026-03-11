@@ -9,6 +9,7 @@ export interface Station {
   provincia: string;
   lat: number;
   lng: number;
+  telefono?: string;
 }
 
 export interface Price {
@@ -28,10 +29,11 @@ export interface StationWithPrices extends Station {
 
 export type FuelType = "benzina" | "gasolio" | "gpl" | "metano" | "altro";
 
+export type SortMode = "distanza-prezzo" | "distanza" | "prezzo";
+
 export interface UserPreferences {
   fuelType: FuelType;
   rangeKm: number;
-  selfOnly: boolean;
 }
 
 export interface SearchEvent {

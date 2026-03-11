@@ -18,7 +18,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SearchEvent } from "../types";
 
-const ANALYTICS_KEY = "tanq_analytics";
+const ANALYTICS_KEY = "prezzocarburanti_analytics";
 const MAX_EVENTS = 5000; // max eventi in storage locale
 
 export async function trackSearch(event: SearchEvent): Promise<void> {

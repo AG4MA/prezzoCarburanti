@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { StationWithPrices } from "../types";
 import PriceTag from "./PriceTag";
@@ -18,29 +18,28 @@ export default function StationCard({ station, onPress, rank }: Props) {
       onPress={() => onPress(station)}
       activeOpacity={0.7}
     >
-      <View style={styles.leftSection}>
-        <View style={[styles.rankBadge, isTop3 && styles.rankBadgeTop]}>
-          <Text style={[styles.rankText, isTop3 && styles.rankTextTop]}>
-            {rank}
-          </Text>
-        </View>
+      <View style={styles.iconSection}>
+        <Text style={styles.icon}>{"\u26FD"}</Text>
       </View>
 
       <View style={styles.centerSection}>
         <Text style={styles.brand} numberOfLines={1}>
           {station.bandiera || station.gestore}
         </Text>
+        <Text style={styles.name} numberOfLines={1}>
+          {station.nome || station.indirizzo}
+        </Text>
         <Text style={styles.address} numberOfLines={1}>
-          {station.indirizzo}
+          {station.indirizzo}, {station.comune} ({station.provincia})
         </Text>
-        <Text style={styles.location} numberOfLines={1}>
-          {station.comune} ({station.provincia})
-        </Text>
-        {station.distanceKm !== null && (
-          <Text style={styles.distance}>
-            📍 {station.distanceKm} km
-          </Text>
-        )}
+        <View style={styles.metaRow}>
+          {station.distanceKm !== null && (
+            <Text style={styles.distance}>{station.distanceKm} km</Text>
+          )}
+          {station.telefono ? (
+            <Text style={styles.phone}>{station.telefono}</Text>
+          ) : null}
+        </View>
       </View>
 
       <View style={styles.rightSection}>
@@ -64,54 +63,47 @@ const styles = StyleSheet.create({
   },
   cardHighlight: {
     borderColor: "#22C55E40",
-    backgroundColor: "#1E293B",
   },
-  leftSection: {
-    marginRight: 12,
-  },
-  rankBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "#334155",
+  iconSection: {
+    width: 40,
     alignItems: "center",
-    justifyContent: "center",
+    marginRight: 10,
   },
-  rankBadgeTop: {
-    backgroundColor: "#22C55E",
-  },
-  rankText: {
-    color: "#94A3B8",
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  rankTextTop: {
-    color: "#FFFFFF",
+  icon: {
+    fontSize: 28,
   },
   centerSection: {
     flex: 1,
-    marginRight: 12,
+    marginRight: 10,
   },
   brand: {
     color: "#F8FAFC",
     fontSize: 15,
     fontWeight: "700",
   },
-  address: {
-    color: "#94A3B8",
-    fontSize: 12,
+  name: {
+    color: "#CBD5E1",
+    fontSize: 13,
     marginTop: 2,
   },
-  location: {
+  address: {
     color: "#64748B",
     fontSize: 11,
     marginTop: 1,
   },
+  metaRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 5,
+  },
   distance: {
     color: "#3B82F6",
     fontSize: 12,
-    marginTop: 4,
     fontWeight: "600",
+  },
+  phone: {
+    color: "#94A3B8",
+    fontSize: 12,
   },
   rightSection: {
     alignItems: "flex-end",

@@ -5,12 +5,25 @@
  * Il parsing avviene in-memory (i file sono ~4MB, gestibile).
  */
 
+import { Platform } from "react-native";
 import { Station, Price, FuelType } from "../types";
 
 const PRICES_URL =
   "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv";
 const REGISTRY_URL =
   "https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv";
+
+// On web the browser blocks cross-origin requests to mimit.gov.it (no CORS headers).
+// Free proxies fail on ~4MB CSVs, so we use a local proxy (cors-proxy.js) for web dev.
+const LOCAL_CORS_PROXY = "http://localhost:9999/";
+async function fetchWithProxy(url: string): Promise<string> {
+  if (Platform.OS !== "web") {
+    const resp = await fetch(url);
+    return resp.text();
+  }
+  const resp = await fetch(LOCAL_CORS_PROXY + encodeURIComponent(url));
+  return resp.text();
+}
 
 function normalizeFuelType(raw: string): FuelType {
   const r = raw.trim().toLowerCase();
@@ -49,8 +62,7 @@ function skipMetadata(lines: string[]): string[] {
 }
 
 export async function fetchRegistry(): Promise<Station[]> {
-  const resp = await fetch(REGISTRY_URL);
-  const text = await resp.text();
+  const text = await fetchWithProxy(REGISTRY_URL);
   let lines = text.trim().split("\n");
   lines = skipMetadata(lines);
   if (lines.length < 2) return [];
@@ -69,6 +81,7 @@ export async function fetchRegistry(): Promise<Station[]> {
     provincia: header.findIndex((h) => h.includes("provincia")),
     lat: header.findIndex((h) => h.includes("latitudine")),
     lng: header.findIndex((h) => h.includes("longitudine")),
+    telefono: header.findIndex((h) => h.includes("telefono")),
   };
 
   const stations: Station[] = [];
@@ -94,6 +107,7 @@ export async function fetchRegistry(): Promise<Station[]> {
         provincia: cols[idx.provincia]?.trim() || "",
         lat,
         lng,
+        telefono: idx.telefono >= 0 ? cols[idx.telefono]?.trim() || undefined : undefined,
       });
     } catch {
       continue;
@@ -103,8 +117,7 @@ export async function fetchRegistry(): Promise<Station[]> {
 }
 
 export async function fetchPrices(): Promise<Price[]> {
-  const resp = await fetch(PRICES_URL);
-  const text = await resp.text();
+  const text = await fetchWithProxy(PRICES_URL);
   let lines = text.trim().split("\n");
   lines = skipMetadata(lines);
   if (lines.length < 2) return [];
@@ -129,7 +142,9 @@ export async function fetchPrices(): Promise<Price[]> {
       const prezzo = parseFloat(
         (cols[idx.prezzo] || "").replace(",", ".").trim()
       );
-      if (isNaN(prezzo) || prezzo <= 0 || prezzo > 10) continue;
+      // Prezzi realistici: benzina/gasolio €1.0–€3.5, GPL €0.50–€2.0, metano €0.50–€3.5
+      // Sotto €0.50 è sicuramente un errore nel dataset MIMIT
+      if (isNaN(prezzo) || prezzo < 0.5 || prezzo > 5) continue;
 
       const rawSelf = (cols[idx.self] || "").trim();
       const isSelf = rawSelf === "1" || rawSelf.toLowerCase() === "true";

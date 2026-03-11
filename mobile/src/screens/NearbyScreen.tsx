@@ -7,9 +7,10 @@ import {
   ActivityIndicator,
   RefreshControl,
   Alert,
+  TouchableOpacity,
 } from "react-native";
 import * as Linking from "expo-linking";
-import { StationWithPrices, UserPreferences } from "../types";
+import { StationWithPrices, UserPreferences, SortMode } from "../types";
 import { getCurrentPosition } from "../services/location";
 import { loadData, searchNearby, getPreferences } from "../services/store";
 import { trackSearch } from "../services/analytics";
@@ -23,12 +24,12 @@ export default function NearbyScreen() {
   const [status, setStatus] = useState("Caricamento...");
   const [prefs, setPrefs] = useState<UserPreferences>({
     fuelType: "benzina",
-    rangeKm: 10,
-    selfOnly: true,
+    rangeKm: 50,
   });
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     null
   );
+  const [sortMode, setSortMode] = useState<SortMode>("distanza-prezzo");
 
   const doSearch = useCallback(
     async (forceRefresh = false) => {
@@ -57,13 +58,11 @@ export default function NearbyScreen() {
 
         // Cerca
         setStatus("Ricerca distributori vicini...");
-        const results = searchNearby(pos.lat, pos.lng, savedPrefs);
+        const results = searchNearby(pos.lat, pos.lng, savedPrefs, sortMode);
         setStations(results);
 
         if (results.length === 0) {
-          setStatus(
-            `Nessun distributore trovato entro ${savedPrefs.rangeKm} km`
-          );
+          setStatus("Nessun distributore trovato");
         } else {
           setStatus("");
         }
@@ -98,7 +97,18 @@ export default function NearbyScreen() {
       const newPrefs = { ...prefs, fuelType: fuel };
       setPrefs(newPrefs);
       if (coords) {
-        const results = searchNearby(coords.lat, coords.lng, newPrefs);
+        const results = searchNearby(coords.lat, coords.lng, newPrefs, sortMode);
+        setStations(results);
+      }
+    },
+    [prefs, coords, sortMode]
+  );
+
+  const onSortChange = useCallback(
+    (mode: SortMode) => {
+      setSortMode(mode);
+      if (coords) {
+        const results = searchNearby(coords.lat, coords.lng, prefs, mode);
         setStations(results);
       }
     },
@@ -107,30 +117,22 @@ export default function NearbyScreen() {
 
   const onStationPress = useCallback(
     (station: StationWithPrices) => {
-      // Apri navigazione
-      const url = `https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lng}`;
-
+      const name = station.bandiera || station.gestore;
       Alert.alert(
-        station.bandiera || station.gestore,
+        "Navigazione",
+        `Vuoi aprire il navigatore per raggiungere ${name}?`,
         [
-          `${station.indirizzo}`,
-          `${station.comune} (${station.provincia})`,
-          "",
-          station.bestPrice ? `Miglior prezzo: €${station.bestPrice.toFixed(3)}` : "",
-          station.distanceKm ? `Distanza: ${station.distanceKm} km` : "",
-        ]
-          .filter(Boolean)
-          .join("\n"),
-        [
-          { text: "Chiudi", style: "cancel" },
+          { text: "Annulla", style: "cancel" },
           {
-            text: "🗺️ Naviga",
-            onPress: () => Linking.openURL(url),
+            text: "Apri navigatore",
+            onPress: () => {
+              const url = `https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lng}`;
+              Linking.openURL(url);
+            },
           },
         ]
       );
 
-      // Track scelta
       trackSearch({
         timestamp: Date.now(),
         lat: coords?.lat || 0,
@@ -145,51 +147,68 @@ export default function NearbyScreen() {
     [coords, prefs, stations]
   );
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#22C55E" />
-        <Text style={styles.statusText}>{status}</Text>
-      </View>
-    );
-  }
-
   return (
     <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>⛽ PrezzoCarburanti</Text>
+      </View>
+
       <FuelSelector selected={prefs.fuelType} onSelect={onFuelChange} />
 
-      {stations.length > 0 && (
-        <Text style={styles.resultCount}>
-          {stations.length} distributori entro {prefs.rangeKm} km
-          {stations[0]?.bestPrice &&
-            ` · Miglior prezzo: €${stations[0].bestPrice.toFixed(3)}`}
-        </Text>
-      )}
+      <View style={styles.sortRow}>
+        {([
+          { key: "distanza-prezzo" as SortMode, label: "Distanza + Prezzo" },
+          { key: "distanza" as SortMode, label: "Distanza" },
+          { key: "prezzo" as SortMode, label: "Prezzo" },
+        ]).map(({ key, label }) => (
+          <TouchableOpacity
+            key={key}
+            style={[styles.sortBtn, sortMode === key && styles.sortBtnActive]}
+            onPress={() => onSortChange(key)}
+          >
+            <Text style={[styles.sortLabel, sortMode === key && styles.sortLabelActive]}>
+              {label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
 
-      {status ? (
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color="#22C55E" />
+          <Text style={styles.statusText}>{status}</Text>
+        </View>
+      ) : status ? (
         <View style={styles.center}>
           <Text style={styles.statusText}>{status}</Text>
         </View>
       ) : (
-        <FlatList
-          data={stations}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={({ item, index }) => (
-            <StationCard
-              station={item}
-              onPress={onStationPress}
-              rank={index + 1}
-            />
+        <>
+          {stations.length > 0 && (
+            <Text style={styles.resultCount}>
+              {stations.length} distributori vicini
+            </Text>
           )}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => doSearch(true)}
-              tintColor="#22C55E"
-            />
-          }
-          contentContainerStyle={styles.list}
-        />
+          <FlatList
+            data={stations}
+            keyExtractor={(item) => item.id.toString()}
+            renderItem={({ item, index }) => (
+              <StationCard
+                station={item}
+                onPress={onStationPress}
+                rank={index + 1}
+              />
+            )}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => doSearch(true)}
+                tintColor="#22C55E"
+              />
+            }
+            contentContainerStyle={styles.list}
+          />
+        </>
       )}
     </View>
   );
@@ -199,6 +218,18 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#0F172A",
+  },
+  header: {
+    paddingTop: 56,
+    paddingBottom: 8,
+    paddingHorizontal: 16,
+    backgroundColor: "#0F172A",
+  },
+  headerTitle: {
+    color: "#F8FAFC",
+    fontSize: 26,
+    fontWeight: "800",
+    letterSpacing: 1,
   },
   center: {
     flex: 1,
@@ -221,5 +252,32 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingBottom: 24,
+  },
+  sortRow: {
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+    gap: 8,
+  },
+  sortBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: "#1E293B",
+    borderWidth: 1,
+    borderColor: "#334155",
+    alignItems: "center",
+  },
+  sortBtnActive: {
+    backgroundColor: "#3B82F620",
+    borderColor: "#3B82F6",
+  },
+  sortLabel: {
+    color: "#94A3B8",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  sortLabelActive: {
+    color: "#3B82F6",
   },
 });
