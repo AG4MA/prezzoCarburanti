@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install)",
+      "Bash(powershell -Command \"Get-PSDrive C | Select-Object Used,Free | Format-List\")",
+      "Bash(npm cache clean --force)"
+    ]
+  }
+}

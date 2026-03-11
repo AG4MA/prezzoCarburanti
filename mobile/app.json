@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "TANQ",
+    "slug": "tanq",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#0D1117"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tanq.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "TANQ usa la tua posizione per trovare i distributori più vicini e convenienti."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0D1117"
+      },
+      "package": "com.tanq.app",
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "TANQ usa la tua posizione per trovare i distributori più vicini."
+        }
+      ]
+    ]
+  }
+}
